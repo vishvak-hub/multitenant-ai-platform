@@ -53,3 +53,8 @@ app.include_router(documents_router)
 from src.rag import router as rag_router
 
 app.include_router(rag_router)
+
+
+from src.agents import router as agents_router
+
+app.include_router(agents_router)

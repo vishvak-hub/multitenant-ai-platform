@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Approvals</title>
+<body style="font-family:sans-serif;max-width:700px;margin:20px auto">
+<h2>Agent approvals</h2>
+<input id="email" value="alice@acme.com"> <input id="pw" type="password" placeholder="password">
+<button id="login">Login</button><br><br>
+<input id="task" value="Run outreach" size="50"> <button id="run">Run</button>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<div id="list"></div>
+<script>
+let token = "";
+const $ = id => document.getElementById(id);
+const api = async (url, options = {}) => (await fetch(url, {...options, headers:
+  {"Content-Type": "application/json", Authorization: "Bearer " + token, ...options.headers}})).json();
+$("login").onclick = async () => {
+  const body = new URLSearchParams({username: $("email").value, password: $("pw").value});
+  const res = await (await fetch("/auth/token", {method: "POST", body})).json();
+  token = res.access_token || "";
+  $("out").textContent = token ? "Logged in" : "Login failed";
+  poll();
+};
+$("run").onclick = async () => {
+  $("out").textContent = JSON.stringify(await api("/agents/run",
+    {method: "POST", body: JSON.stringify({task: $("task").value})}), null, 2);
+  poll();
+};
+async function poll() {
+  if (!token) return;
+  const items = await api("/agents/approvals");
+  if (!Array.isArray(items)) return;
+  $("list").replaceChildren(...items.map(item => {
+    const div = document.createElement("div");
+    div.textContent = item.action + " " + JSON.stringify(item.payload) + " ";
+    for (const decision of ["approve", "reject"]) {
+      const button = document.createElement("button");
+      button.textContent = decision;
+      button.onclick = async () => {
+        await api("/agents/approvals/" + item.id,
+          {method: "POST", body: JSON.stringify({decision})});
+        poll();
+      };
+      div.append(button);
+    }
+    return div;
+  }));
+}
+setInterval(poll, 3000);
+</script>
