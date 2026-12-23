@@ -25,19 +25,25 @@ async def ingest(tenant_id, doc_id, sha, path):
     engine = create_async_engine(config.APP_DATABASE_URL, poolclass=NullPool)
     async with engine.begin() as conn:
         await conn.execute(
-            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)})
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)}
+        )
         current = await conn.scalar(
-            text("SELECT sha256 FROM documents WHERE id = :d FOR UPDATE"), {"d": doc_id})
+            text("SELECT sha256 FROM documents WHERE id = :d FOR UPDATE"), {"d": doc_id}
+        )
         if current == sha:
             await conn.execute(text("DELETE FROM chunks WHERE document_id = :d"), {"d": doc_id})
             for content, meta in pieces:
                 await conn.execute(
-                    text("INSERT INTO chunks (tenant_id, document_id, content, meta) "
-                         "VALUES (:t, :d, :c, CAST(:m AS jsonb))"),
-                    {"t": tenant_id, "d": doc_id, "c": content, "m": json.dumps(meta)})
+                    text(
+                        "INSERT INTO chunks (tenant_id, document_id, content, meta) "
+                        "VALUES (:t, :d, :c, CAST(:m AS jsonb))"
+                    ),
+                    {"t": tenant_id, "d": doc_id, "c": content, "m": json.dumps(meta)},
+                )
             await conn.execute(
                 text("UPDATE documents SET status = :s, error = :e WHERE id = :d"),
-                {"s": "failed" if error else "done", "e": error, "d": doc_id})
+                {"s": "failed" if error else "done", "e": error, "d": doc_id},
+            )
     await engine.dispose()
 
 

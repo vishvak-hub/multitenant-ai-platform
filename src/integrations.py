@@ -17,8 +17,7 @@ router = APIRouter()
 
 
 @router.post("/sync/crm")
-async def sync_crm(user=Depends(current_user),
-                   session=Depends(tenant_session, scope="function")):
+async def sync_crm(user=Depends(current_user), session=Depends(tenant_session, scope="function")):
     items = await fetch_contacts(build_transport())
     return await upsert(session, user["tenant_id"], items)
 
@@ -31,19 +30,27 @@ def sign(tenant_id: int, timestamp: int, body: bytes) -> str:
 async def process_event(tenant_id: int, item: dict):
     async with SessionLocal() as session, session.begin():
         await session.execute(
-            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)})
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)}
+        )
         await upsert(session, tenant_id, [item])
 
 
 @router.post("/webhooks/events", status_code=202)
-async def webhook(request: Request, tasks: BackgroundTasks,
-                  x_tenant_id: int = Header(), x_timestamp: int = Header(),
-                  x_signature: str = Header()):
+async def webhook(
+    request: Request,
+    tasks: BackgroundTasks,
+    x_tenant_id: int = Header(),
+    x_timestamp: int = Header(),
+    x_signature: str = Header(),
+):
     body = await request.body()
     expected = sign(x_tenant_id, x_timestamp, body)
     fresh = abs(time.time() - x_timestamp) <= 300
-    if not config.WEBHOOK_SECRET or not fresh or not hmac.compare_digest(
-            expected.encode(), x_signature.encode()):
+    if (
+        not config.WEBHOOK_SECRET
+        or not fresh
+        or not hmac.compare_digest(expected.encode(), x_signature.encode())
+    ):
         raise HTTPException(401, "Invalid signature")
     try:
         item = json.loads(body)

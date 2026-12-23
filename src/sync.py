@@ -28,7 +28,8 @@ async def upsert(session, tenant_id, items, source="hubspot_mock"):
             continue
         digest = hashlib.sha256(payload.encode()).hexdigest()
         result = await session.execute(
-            UPSERT, {"t": tenant_id, "x": str(item["id"]), "d": payload, "h": digest, "source": source})
+            UPSERT,
+            {"t": tenant_id, "x": str(item["id"]), "d": payload, "h": digest, "source": source},
+        )
         changed += result.rowcount
     return {"changed": changed, "failed": failed}
-

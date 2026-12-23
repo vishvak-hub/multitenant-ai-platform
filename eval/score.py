@@ -9,16 +9,30 @@ from langchain_openai import ChatOpenAI
 from ragas.dataset_schema import SingleTurnSample
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
-from ragas.metrics import (Faithfulness, LLMContextPrecisionWithReference,
-                           LLMContextRecall, ResponseRelevancy)
+from ragas.metrics import (
+    Faithfulness,
+    LLMContextPrecisionWithReference,
+    LLMContextRecall,
+    ResponseRelevancy,
+)
 
 load_dotenv()
-llm = LangchainLLMWrapper(ChatOpenAI(
-    model=os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b"), temperature=0, max_retries=6,
-    api_key=os.environ["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1"))
+llm = LangchainLLMWrapper(
+    ChatOpenAI(
+        model=os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b"),
+        temperature=0,
+        max_retries=6,
+        api_key=os.environ["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1",
+    )
+)
 emb = LangchainEmbeddingsWrapper(FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5"))
-metrics = [Faithfulness(llm=llm), ResponseRelevancy(llm=llm, embeddings=emb, strictness=1),
-           LLMContextPrecisionWithReference(llm=llm), LLMContextRecall(llm=llm)]
+metrics = [
+    Faithfulness(llm=llm),
+    ResponseRelevancy(llm=llm, embeddings=emb, strictness=1),
+    LLMContextPrecisionWithReference(llm=llm),
+    LLMContextRecall(llm=llm),
+]
 
 
 def read(path):
@@ -29,8 +43,12 @@ def read(path):
 def run():
     done = {(s["variant"], s["id"], s["metric"]) for s in read("eval/scores.jsonl")}
     for a in read("eval/answers.jsonl"):
-        sample = SingleTurnSample(user_input=a["question"], response=a["answer"],
-                                  retrieved_contexts=a["contexts"], reference=a["reference"])
+        sample = SingleTurnSample(
+            user_input=a["question"],
+            response=a["answer"],
+            retrieved_contexts=a["contexts"],
+            reference=a["reference"],
+        )
         for m in metrics:
             key = (a["variant"], a["id"], m.name)
             if key in done:
@@ -44,8 +62,9 @@ def run():
                 continue
             if not math.isnan(score):
                 with open("eval/scores.jsonl", "a") as f:
-                    f.write(json.dumps(dict(zip(["variant", "id", "metric"], key),
-                                            score=score)) + "\n")
+                    f.write(
+                        json.dumps(dict(zip(["variant", "id", "metric"], key), score=score)) + "\n"
+                    )
                 print(key, round(score, 2))
 
 

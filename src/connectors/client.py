@@ -14,8 +14,11 @@ async def fetch_contacts(transport, max_tries=5):
         token, cursor, items = await get_token(http), 0, []
         while cursor is not None:
             for _ in range(max_tries):
-                response = await http.get("/contacts", params={"cursor": cursor},
-                                          headers={"Authorization": f"Bearer {token}"})
+                response = await http.get(
+                    "/contacts",
+                    params={"cursor": cursor},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
                 if response.status_code == 401:
                     token = await get_token(http)
                 elif response.status_code == 429:

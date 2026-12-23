@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo import AsyncMongoClient
 
 from src import config
-from src.auth import current_user
 from src.agents import scoped
+from src.auth import current_user
 from src.sync import upsert
 
 router = APIRouter()
@@ -18,19 +18,24 @@ def provider(request):
     """Mock Zendesk: the first access token is already expired."""
     if request.url.path == "/oauth/token":
         refresh = b"grant_type=refresh_token" in request.content
-        return httpx.Response(200, json={
-            "access_token": "good-token" if refresh else "expired-token",
-            "refresh_token": "mock-refresh"})
+        return httpx.Response(
+            200,
+            json={
+                "access_token": "good-token" if refresh else "expired-token",
+                "refresh_token": "mock-refresh",
+            },
+        )
     if request.headers.get("Authorization") != "Bearer good-token":
         return httpx.Response(401)
     offset = int(request.url.params["offset"])
     limit = int(request.url.params["limit"])
-    return httpx.Response(200, json={"tickets": TICKETS[offset:offset + limit]})
+    return httpx.Response(200, json={"tickets": TICKETS[offset : offset + limit]})
 
 
 def client():
-    return httpx.AsyncClient(transport=httpx.MockTransport(provider),
-                             base_url="https://zendesk.mock")
+    return httpx.AsyncClient(
+        transport=httpx.MockTransport(provider), base_url="https://zendesk.mock"
+    )
 
 
 @router.get("/connect/zendesk")
@@ -40,7 +45,8 @@ async def connect(user=Depends(current_user)):
     state = secrets.token_urlsafe(24)
     async with AsyncMongoClient(config.MONGO_URL) as mongo:
         await mongo.platform.oauth_states.insert_one(
-            {"_id": state, "tenant_id": user["tenant_id"], "created": time.time()})
+            {"_id": state, "tenant_id": user["tenant_id"], "created": time.time()}
+        )
     return {"authorize_url": f"/oauth/callback?code=mock-code&state={state}"}
 
 
@@ -52,11 +58,14 @@ async def callback(code: str, state: str):
             raise HTTPException(400, "Invalid or expired state")
         async with client() as http:
             response = await http.post(
-                "/oauth/token", data={"grant_type": "authorization_code", "code": code})
+                "/oauth/token", data={"grant_type": "authorization_code", "code": code}
+            )
         response.raise_for_status()
         await mongo.platform.tokens.replace_one(
             {"tenant_id": saved["tenant_id"]},
-            {"tenant_id": saved["tenant_id"], **response.json()}, upsert=True)
+            {"tenant_id": saved["tenant_id"], **response.json()},
+            upsert=True,
+        )
     return {"status": "connected"}
 
 
@@ -70,12 +79,20 @@ async def sync_zendesk(user=Depends(current_user)):
         items, offset, refreshed = [], 0, False
         while True:
             response = await http.get(
-                "/tickets", params={"offset": offset, "limit": 2},
-                headers={"Authorization": f"Bearer {token['access_token']}"})
+                "/tickets",
+                params={"offset": offset, "limit": 2},
+                headers={"Authorization": f"Bearer {token['access_token']}"},
+            )
             if response.status_code == 401 and not refreshed:
-                new = (await http.post("/oauth/token", data={
-                    "grant_type": "refresh_token",
-                    "refresh_token": token["refresh_token"]})).json()
+                new = (
+                    await http.post(
+                        "/oauth/token",
+                        data={
+                            "grant_type": "refresh_token",
+                            "refresh_token": token["refresh_token"],
+                        },
+                    )
+                ).json()
                 await mongo.platform.tokens.update_one({"tenant_id": tenant}, {"$set": new})
                 token.update(new)
                 refreshed = True
@@ -88,7 +105,7 @@ async def sync_zendesk(user=Depends(current_user)):
             offset += len(page)
         for item in items:
             await mongo.platform.raw_tickets.replace_one(
-                {"tenant_id": tenant, "id": item["id"]},
-                {"tenant_id": tenant, **item}, upsert=True)
+                {"tenant_id": tenant, "id": item["id"]}, {"tenant_id": tenant, **item}, upsert=True
+            )
     async with scoped(tenant) as session:
         return await upsert(session, tenant, items, "zendesk_mock")

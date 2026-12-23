@@ -23,6 +23,7 @@ def build_transport():
             return httpx.Response(401)
         next_cursor = start + 2 if start + 2 < len(CONTACTS) else None
         return httpx.Response(
-            200, json={"results": CONTACTS[start:start + 2], "next_cursor": next_cursor})
+            200, json={"results": CONTACTS[start : start + 2], "next_cursor": next_cursor}
+        )
 
     return httpx.MockTransport(handler)

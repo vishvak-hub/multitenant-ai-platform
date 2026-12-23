@@ -13,10 +13,13 @@ def services():
     client = QdrantClient(url=config.QDRANT_URL)
     if not client.collection_exists("chunks"):
         client.create_collection(
-            "chunks",
-            vectors_config=models.VectorParams(size=384, distance=models.Distance.COSINE))
-    return (client, TextEmbedding("BAAI/bge-small-en-v1.5"),
-            TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2"))
+            "chunks", vectors_config=models.VectorParams(size=384, distance=models.Distance.COSINE)
+        )
+    return (
+        client,
+        TextEmbedding("BAAI/bge-small-en-v1.5"),
+        TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2"),
+    )
 
 
 def rank(question, tenant_id, rows, variant, top_k=4):
@@ -27,22 +30,30 @@ def rank(question, tenant_id, rows, variant, top_k=4):
     missing = [r for r in rows if r["id"] not in found]
     if missing:
         vectors = embedder.passage_embed([r["content"] for r in missing])
-        client.upsert("chunks", points=[
-            models.PointStruct(id=r["id"], vector=v.tolist(), payload={"tenant_id": tenant_id})
-            for r, v in zip(missing, vectors)])
+        client.upsert(
+            "chunks",
+            points=[
+                models.PointStruct(id=r["id"], vector=v.tolist(), payload={"tenant_id": tenant_id})
+                for r, v in zip(missing, vectors)
+            ],
+        )
 
     query = next(iter(embedder.query_embed(question))).tolist()
-    allowed = models.Filter(must=[
-        models.FieldCondition(key="tenant_id", match=models.MatchValue(value=tenant_id)),
-        models.HasIdCondition(has_id=list(by_id))])
+    allowed = models.Filter(
+        must=[
+            models.FieldCondition(key="tenant_id", match=models.MatchValue(value=tenant_id)),
+            models.HasIdCondition(has_id=list(by_id)),
+        ]
+    )
     hits = client.query_points("chunks", query=query, query_filter=allowed, limit=10).points
     ids = [h.id for h in hits]
 
     if variant != "vector":
         bm25 = BM25Okapi([r["content"].lower().split() for r in rows])
         scores = bm25.get_scores(question.lower().split())
-        keyword = [r["id"] for r, _ in
-                   sorted(zip(rows, scores), key=lambda x: x[1], reverse=True)[:10]]
+        keyword = [
+            r["id"] for r, _ in sorted(zip(rows, scores), key=lambda x: x[1], reverse=True)[:10]
+        ]
         fused = {}
         for ranking in (ids, keyword):
             for position, chunk_id in enumerate(ranking, 1):

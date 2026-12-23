@@ -25,8 +25,9 @@ def parse(path):
         return pages
     if kind == ".docx":
         doc = Document(path)
-        lines = [f"# {p.text}" if p.style.name.startswith("Heading") else p.text
-                 for p in doc.paragraphs]
+        lines = [
+            f"# {p.text}" if p.style.name.startswith("Heading") else p.text for p in doc.paragraphs
+        ]
         for table in doc.tables:
             lines += [" | ".join(cell.text for cell in row.cells) for row in table.rows]
         return [("\n".join(lines), {"type": "word"})]

@@ -5,8 +5,12 @@ import sys
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
-        entry = {"time": self.formatTime(record), "level": record.levelname,
-                 "message": record.getMessage(), **getattr(record, "extra_fields", {})}
+        entry = {
+            "time": self.formatTime(record),
+            "level": record.levelname,
+            "message": record.getMessage(),
+            **getattr(record, "extra_fields", {}),
+        }
         return json.dumps(entry)
 
 

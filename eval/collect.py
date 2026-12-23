@@ -12,8 +12,7 @@ if out.exists():
     done = {(r["variant"], r["id"]) for r in map(json.loads, out.read_text().splitlines())}
 
 http = httpx.Client(base_url="http://localhost:8000", timeout=300)
-login = http.post("/auth/token",
-                  data={"username": "eval@evalco.com", "password": "DemoPass123!"})
+login = http.post("/auth/token", data={"username": "eval@evalco.com", "password": "DemoPass123!"})
 http.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
 
 names = []
@@ -21,7 +20,9 @@ for i, row in enumerate(rows):
     names.append(f"fact_{i:02}.html")
     path = Path("eval/docs") / names[-1]
     path.write_text(f"<p>{row['fact']}</p>")
-    http.post("/documents/ingest", files={"file": (names[-1], path.read_bytes())}).raise_for_status()
+    http.post(
+        "/documents/ingest", files={"file": (names[-1], path.read_bytes())}
+    ).raise_for_status()
 
 for _ in range(60):
     ready = {d["filename"] for d in http.get("/documents").json() if d["status"] == "done"}
@@ -42,8 +43,13 @@ for variant in ["vector", "hybrid", "hybrid_rerank"]:
             time.sleep(30)
         else:
             raise SystemExit(f"Stopped: {reply.text}. Run again later to resume.")
-        record = {"variant": variant, "id": i, "question": row["question"],
-                  "reference": row["reference"], **reply.json()}
+        record = {
+            "variant": variant,
+            "id": i,
+            "question": row["question"],
+            "reference": row["reference"],
+            **reply.json(),
+        }
         with out.open("a") as f:
             f.write(json.dumps(record) + "\n")
         print(variant, i)

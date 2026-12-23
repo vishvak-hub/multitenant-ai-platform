@@ -19,12 +19,20 @@ class LimitArgs(BaseModel):
 
 
 TOOLS = {
-    "count_by_source": (NoArgs, "Record counts per source, ranked", """
+    "count_by_source": (
+        NoArgs,
+        "Record counts per source, ranked",
+        """
         WITH totals AS (SELECT source, count(*) AS total FROM records GROUP BY source)
         SELECT source, total, rank() OVER (ORDER BY total DESC) AS position
-        FROM totals ORDER BY position"""),
-    "latest_records": (LimitArgs, "Most recently added records", """
-        SELECT source, external_id, data FROM records ORDER BY id DESC LIMIT :limit"""),
+        FROM totals ORDER BY position""",
+    ),
+    "latest_records": (
+        LimitArgs,
+        "Most recently added records",
+        """
+        SELECT source, external_id, data FROM records ORDER BY id DESC LIMIT :limit""",
+    ),
 }
 
 router = APIRouter()
@@ -37,15 +45,28 @@ class Question(BaseModel):
 async def choose_tool(question):
     if not config.GROQ_API_KEY:
         raise HTTPException(503, "GROQ_API_KEY is not set")
-    tools = [{"type": "function", "function": {
-        "name": name, "description": description, "parameters": args.model_json_schema()}}
-        for name, (args, description, _) in TOOLS.items()]
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": description,
+                "parameters": args.model_json_schema(),
+            },
+        }
+        for name, (args, description, _) in TOOLS.items()
+    ]
     async with httpx.AsyncClient(timeout=60) as http:
         response = await http.post(
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"},
-            json={"model": config.LLM_MODEL, "tools": tools, "tool_choice": "required",
-                  "messages": [{"role": "user", "content": question}]})
+            json={
+                "model": config.LLM_MODEL,
+                "tools": tools,
+                "tool_choice": "required",
+                "messages": [{"role": "user", "content": question}],
+            },
+        )
         response.raise_for_status()
     call = response.json()["choices"][0]["message"]["tool_calls"][0]["function"]
     return call["name"], json.loads(call["arguments"] or "{}")
