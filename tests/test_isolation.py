@@ -90,3 +90,28 @@ def test_ingest_and_skip(client, monkeypatch):
     token = login(client, "bob@globex.com").json()["access_token"]
     other = client.get("/documents", headers={"Authorization": f"Bearer {token}"}).json()
     assert name not in [d["filename"] for d in other]
+
+
+def test_rag_is_tenant_filtered(client, monkeypatch):
+    from uuid import uuid4
+    from src import rag
+    from src.worker import ingest_task
+
+    async def fake_llm(question, chunks):
+        return rag.Answer(answer="ok", sources=[c["id"] for c in chunks])
+
+    jobs = []
+    monkeypatch.setattr(ingest_task, "delay", lambda *args: jobs.append(args))
+    monkeypatch.setattr(rag, "ask_llm", fake_llm)
+    word = f"zephyr{uuid4().hex}"
+    name = f"{word}.csv"
+    files = {"file": (name, f"policy\nThe {word} warranty lasts 9 years\n".encode())}
+    client.post("/documents/ingest", files=files, headers=auth(client))
+    ingest_task(*jobs[0])
+    body = {"question": f"How long is the {word} warranty?"}
+    mine = client.post("/rag/query", json=body, headers=auth(client)).json()
+    assert name in mine["sources"]
+    token = login(client, "bob@globex.com").json()["access_token"]
+    other = client.post("/rag/query", json=body,
+                        headers={"Authorization": f"Bearer {token}"}).json()
+    assert name not in other["sources"]

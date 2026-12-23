@@ -22,3 +22,6 @@ beautifulsoup4
 pytesseract
 pillow
 langchain-text-splitters
+qdrant-client
+fastembed
+rank-bm25

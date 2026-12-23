@@ -48,3 +48,8 @@ app.include_router(integrations_router)
 from src.documents import router as documents_router
 
 app.include_router(documents_router)
+
+
+from src.rag import router as rag_router
+
+app.include_router(rag_router)
