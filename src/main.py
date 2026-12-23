@@ -23,3 +23,18 @@ async def health():
     db = await check_db()
     llm = "configured" if config.GROQ_API_KEY else "not_configured"
     return {"status": "ok" if db == "ok" else "degraded", "db": db, "llm": llm}
+
+
+from fastapi import Depends
+from sqlalchemy import select
+
+from src.auth import router, tenant_session
+from src.models import Record
+
+app.include_router(router)
+
+
+@app.get("/records")
+async def list_records(session=Depends(tenant_session)):
+    rows = (await session.execute(select(Record))).scalars().all()
+    return [{"external_id": r.external_id, "data": r.data} for r in rows]

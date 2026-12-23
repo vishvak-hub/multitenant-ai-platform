@@ -9,3 +9,7 @@ httpx
 black
 ruff
 pre-commit
+alembic
+pyjwt
+bcrypt
+python-multipart
