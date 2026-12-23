@@ -3,12 +3,7 @@ uvicorn[standard]
 sqlalchemy[asyncio]
 asyncpg
 python-dotenv
-pytest
-pytest-cov
 httpx
-black
-ruff
-pre-commit
 alembic
 pyjwt
 bcrypt

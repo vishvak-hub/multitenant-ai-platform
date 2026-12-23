@@ -58,3 +58,20 @@ app.include_router(rag_router)
 from src.agents import router as agents_router
 
 app.include_router(agents_router)
+
+
+import time
+
+from src.logging_setup import setup_logging
+
+logger = setup_logging()
+
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    logger.info("request", extra={"extra_fields": {
+        "method": request.method, "path": request.url.path, "status": response.status_code,
+        "ms": round((time.perf_counter() - start) * 1000, 1)}})
+    return response

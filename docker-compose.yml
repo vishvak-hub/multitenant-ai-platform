@@ -1,4 +1,39 @@
+x-app: &app
+  image: platform-app
+  pull_policy: never
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/platform
+    APP_DATABASE_URL: postgresql+asyncpg://app_user:${APP_DB_PASSWORD}@db:5432/platform
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+  volumes: ["uploads:/app/data"]
+
 services:
+  migrate:
+    <<: *app
+    build: .
+    pull_policy: build
+    command: sh -c "alembic upgrade head && python -m scripts.seed"
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 10
+  worker:
+    <<: *app
+    command: celery -A src.worker worker --concurrency=2 --loglevel=info
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
   db:
     image: pgvector/pgvector:pg16
     environment:
@@ -6,14 +41,24 @@ services:
       POSTGRES_DB: platform
     ports: ["127.0.0.1:5433:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d platform"]
+      interval: 5s
+      retries: 20
   mongo:
     image: mongo:7
     ports: ["127.0.0.1:27017:27017"]
   redis:
     image: redis:7-alpine
     ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
   qdrant:
     image: qdrant/qdrant:latest
     ports: ["127.0.0.1:6333:6333"]
+
 volumes:
   pgdata:
+  uploads:
