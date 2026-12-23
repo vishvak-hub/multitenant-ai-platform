@@ -1,0 +1,10 @@
+{"variant": "vector", "id": 0, "metric": "faithfulness", "score": 1.0}
+{"variant": "vector", "id": 0, "metric": "answer_relevancy", "score": 0.4307768240873927}
+{"variant": "vector", "id": 0, "metric": "llm_context_precision_with_reference", "score": 0.9999999999}
+{"variant": "vector", "id": 0, "metric": "context_recall", "score": 1.0}
+{"variant": "vector", "id": 1, "metric": "faithfulness", "score": 1.0}
+{"variant": "vector", "id": 1, "metric": "answer_relevancy", "score": 0.563918855713732}
+{"variant": "vector", "id": 1, "metric": "llm_context_precision_with_reference", "score": 0.9999999999}
+{"variant": "vector", "id": 1, "metric": "context_recall", "score": 1.0}
+{"variant": "vector", "id": 2, "metric": "faithfulness", "score": 1.0}
+{"variant": "vector", "id": 2, "metric": "answer_relevancy", "score": 0.9092453509294988}
