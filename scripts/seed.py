@@ -11,7 +11,7 @@ async def main():
     engine = create_async_engine(config.DATABASE_URL)
     hashed = bcrypt.hashpw(b"DemoPass123!", bcrypt.gensalt()).decode()
     async with engine.begin() as conn:
-        for tenant, email in [("acme", "alice@acme.com"), ("globex", "bob@globex.com")]:
+        for tenant, email in [("acme", "alice@acme.com"), ("globex", "bob@globex.com"), ("evalco", "eval@evalco.com")]:
             tid = await conn.scalar(
                 text("INSERT INTO tenants (name) VALUES (:n) ON CONFLICT (name) "
                      "DO UPDATE SET name = EXCLUDED.name RETURNING id"), {"n": tenant})
@@ -28,3 +28,4 @@ async def main():
 
 
 asyncio.run(main())
+

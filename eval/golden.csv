@@ -1,0 +1,21 @@
+fact|question|reference
+Standard plan refunds are accepted within 30 days of purchase.|What is the refund window on the Standard plan?|30 days
+Premium plan refunds are accepted within 60 days of purchase.|What is the refund window on the Premium plan?|60 days
+Approved refunds reach the original card in 7 business days.|How long does an approved refund take to arrive?|7 business days
+Refunds above 500 dollars need manager approval.|Which refunds need manager approval?|Refunds above 500 dollars
+Critical tickets get a first response within 1 hour.|What is the first response time for critical tickets?|1 hour
+Low priority tickets get a first response within 2 business days.|What is the first response time for low priority tickets?|2 business days
+Phone support runs Monday to Friday from 9 am to 6 pm IST.|When is phone support available?|Monday to Friday, 9 am to 6 pm IST
+Unresolved tickets are escalated to a team lead after 24 hours.|When is an unresolved ticket escalated?|After 24 hours
+Passwords must have at least 12 characters.|What is the minimum password length?|12 characters
+Accounts lock after 5 failed login attempts.|How many failed logins lock an account?|5
+Audit logs are kept for 365 days.|How long are audit logs kept?|365 days
+Customer data is stored in the Mumbai region.|Where is customer data stored?|Mumbai region
+Backups run every night at 2 am IST.|When do backups run?|Every night at 2 am IST
+The API allows 100 requests per minute per tenant.|What is the API rate limit?|100 requests per minute per tenant
+Uploads are limited to 10 MB per file.|What is the maximum upload size?|10 MB
+Annual billing gives a 15 percent discount.|What discount does annual billing give?|15 percent
+Invoices are due within 15 days of issue.|When are invoices due?|Within 15 days of issue
+New customers get a 14 day free trial.|How long is the free trial?|14 days
+Cancellation needs 30 days written notice.|How much notice is needed to cancel?|30 days written notice
+Onboarding takes about 3 weeks for enterprise clients.|How long does enterprise onboarding take?|About 3 weeks
