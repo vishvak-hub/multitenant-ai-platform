@@ -75,3 +75,10 @@ async def log_requests(request, call_next):
         "method": request.method, "path": request.url.path, "status": response.status_code,
         "ms": round((time.perf_counter() - start) * 1000, 1)}})
     return response
+
+
+from src.sql_tools import router as sql_router
+from src.zendesk import router as zendesk_router
+
+app.include_router(sql_router)
+app.include_router(zendesk_router)

@@ -7,6 +7,7 @@ x-app: &app
     APP_DATABASE_URL: postgresql+asyncpg://app_user:${APP_DB_PASSWORD}@db:5432/platform
     REDIS_URL: redis://redis:6379/0
     QDRANT_URL: http://qdrant:6333
+    MONGO_URL: mongodb://mongo:27017
   volumes: ["uploads:/app/data"]
 
 services:
@@ -62,3 +63,4 @@ services:
 volumes:
   pgdata:
   uploads:
+

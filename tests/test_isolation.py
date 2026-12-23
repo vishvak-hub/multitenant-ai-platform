@@ -144,3 +144,27 @@ def test_run_limit_and_injection(client, monkeypatch):
 def test_mask_pii():
     from src.guards import mask_pii
     assert mask_pii("a@b.com +91 98765 43210") == "[email] [phone]"
+
+
+def test_oauth_and_offset_sync(client):
+    headers = auth(client)
+    url = client.get("/connect/zendesk", headers=headers).json()["authorize_url"]
+    assert client.get(url).status_code == 200
+    assert client.get(url).status_code == 400
+    assert client.post("/sync/zendesk", headers=headers).status_code == 200
+    again = client.post("/sync/zendesk", headers=headers).json()
+    assert again == {"changed": 0, "failed": 0}
+
+
+def test_sql_tools_are_restricted(client, monkeypatch):
+    from src import sql_tools
+
+    def pick(name, args):
+        async def fake(question):
+            return name, args
+        monkeypatch.setattr(sql_tools, "choose_tool", fake)
+        return client.post("/sql/ask", json={"question": "show data"}, headers=auth(client))
+
+    assert pick("count_by_source", {}).status_code == 200
+    assert pick("latest_records", {"limit": 9999}).status_code == 400
+    assert pick("drop_tables", {}).status_code == 400

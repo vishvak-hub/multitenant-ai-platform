@@ -20,3 +20,4 @@ langchain-text-splitters
 qdrant-client
 fastembed
 rank-bm25
+pymongo>=4.13
