@@ -13,3 +13,12 @@ alembic
 pyjwt
 bcrypt
 python-multipart
+celery[redis]
+pymupdf
+python-docx
+pandas
+openpyxl
+beautifulsoup4
+pytesseract
+pillow
+langchain-text-splitters

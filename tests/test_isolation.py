@@ -71,3 +71,22 @@ def test_webhook_signature(client, valid, status):
     headers = {"X-Tenant-Id": str(tenant_id), "X-Timestamp": str(now),
                "X-Signature": sign(tenant_id, now, body) if valid else "bad"}
     assert client.post("/webhooks/events", content=body, headers=headers).status_code == status
+
+
+def test_ingest_and_skip(client, monkeypatch):
+    from uuid import uuid4
+    from src.worker import ingest_task
+
+    jobs = []
+    monkeypatch.setattr(ingest_task, "delay", lambda *args: jobs.append(args))
+    headers = auth(client)
+    name = f"{uuid4().hex}.csv"
+    files = {"file": (name, b"policy\nRefund in 30 days\n")}
+    assert client.post("/documents/ingest", files=files, headers=headers).json()["status"] == "queued"
+    ingest_task(*jobs[0])
+    assert client.post("/documents/ingest", files=files, headers=headers).json()["status"] == "skipped"
+    docs = client.get("/documents", headers=headers).json()
+    assert [d["status"] for d in docs if d["filename"] == name] == ["done"]
+    token = login(client, "bob@globex.com").json()["access_token"]
+    other = client.get("/documents", headers={"Authorization": f"Bearer {token}"}).json()
+    assert name not in [d["filename"] for d in other]

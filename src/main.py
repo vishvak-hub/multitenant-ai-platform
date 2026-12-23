@@ -43,3 +43,8 @@ async def list_records(session=Depends(tenant_session)):
 from src.integrations import router as integrations_router
 
 app.include_router(integrations_router)
+
+
+from src.documents import router as documents_router
+
+app.include_router(documents_router)
