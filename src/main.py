@@ -38,3 +38,8 @@ app.include_router(router)
 async def list_records(session=Depends(tenant_session)):
     rows = (await session.execute(select(Record))).scalars().all()
     return [{"external_id": r.external_id, "data": r.data} for r in rows]
+
+
+from src.integrations import router as integrations_router
+
+app.include_router(integrations_router)
