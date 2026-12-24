@@ -42,7 +42,7 @@ def read(path):
 
 def run():
     done = {(s["variant"], s["id"], s["metric"]) for s in read("eval/scores.jsonl")}
-    for a in read("eval/answers.jsonl"):
+    for a in sorted(read("eval/answers.jsonl"), key=lambda a: a["id"]):
         sample = SingleTurnSample(
             user_input=a["question"],
             response=a["answer"],
