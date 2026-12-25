@@ -16,6 +16,7 @@ from src import (
     sql_tools,
     zendesk,
 )
+from src.llm_health import check_llm
 from src.logging_setup import setup_logging
 
 app = FastAPI(title="Multi-Tenant AI Operations Platform")
@@ -38,8 +39,8 @@ async def check_db() -> str:
 @app.get("/health")
 async def health():
     db = await check_db()
-    llm = "configured" if config.GROQ_API_KEY else "not_configured"
-    return {"status": "ok" if db == "ok" else "degraded", "db": db, "llm": llm}
+    llm = await check_llm()
+    return {"status": "ok" if db == "ok" and llm != "down" else "degraded", "db": db, "llm": llm}
 
 
 @app.middleware("http")
