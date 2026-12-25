@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_community.embeddings import FastEmbedEmbeddings
 from langchain_openai import ChatOpenAI
+from local_embeddings import LocalEmbeddings
 from ragas.dataset_schema import SingleTurnSample
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
@@ -26,7 +26,7 @@ llm = LangchainLLMWrapper(
         base_url="https://api.groq.com/openai/v1",
     )
 )
-emb = LangchainEmbeddingsWrapper(FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5"))
+emb = LangchainEmbeddingsWrapper(LocalEmbeddings())
 metrics = [
     Faithfulness(llm=llm),
     ResponseRelevancy(llm=llm, embeddings=emb, strictness=1),
@@ -42,7 +42,7 @@ def read(path):
 
 def run():
     done = {(s["variant"], s["id"], s["metric"]) for s in read("eval/scores.jsonl")}
-    for a in read("eval/answers.jsonl"):
+    for a in sorted(read("eval/answers.jsonl"), key=lambda a: a["id"]):
         sample = SingleTurnSample(
             user_input=a["question"],
             response=a["answer"],
