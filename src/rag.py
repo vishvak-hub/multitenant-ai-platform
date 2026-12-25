@@ -10,6 +10,7 @@ from sqlalchemy import text
 from src import config
 from src.auth import current_user
 from src.db import SessionLocal
+from src.guards import mask_pii
 from src.retrieval import rank
 
 router = APIRouter()
@@ -29,14 +30,14 @@ class Answer(BaseModel):
 async def ask_llm(question, chunks) -> Answer:
     if not config.GROQ_API_KEY:
         raise HTTPException(503, "GROQ_API_KEY is not set")
-    context = "\n".join(f'<chunk id="{c["id"]}">{c["content"]}</chunk>' for c in chunks)
+    context = "\n".join(f'<chunk id="{c["id"]}">{mask_pii(c["content"])}</chunk>' for c in chunks)
     payload = {
         "model": config.LLM_MODEL,
         "temperature": 0,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": PROMPT},
-            {"role": "user", "content": f"{context}\n\nQuestion: {question}"},
+            {"role": "user", "content": f"{context}\n\nQuestion: {mask_pii(question)}"},
         ],
     }
     async with httpx.AsyncClient(timeout=60) as http:
@@ -79,7 +80,7 @@ async def rag_query(query: Query, user=Depends(current_user)):
     except httpx.HTTPError:
         raise HTTPException(502, "LLM request failed")
     return {
-        "answer": reply.answer,
+        "answer": mask_pii(reply.answer),
         "sources": sorted({c["filename"] for c in top if c["id"] in reply.sources}),
-        "contexts": [c["content"] for c in top],
+        "contexts": [mask_pii(c["content"]) for c in top],
     }

@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from src.agents import scoped
 from src.auth import current_user
+from src.guards import mask_pii
 from src.rag import Query
 from src.retrieval import services
 
@@ -38,4 +39,4 @@ async def similar(body: Query, user=Depends(current_user)):
             ),
             {"v": str(query), "role": user["role"]},
         )
-        return [dict(r) for r in rows.mappings()]
+        return [{**r, "content": mask_pii(r["content"])} for r in rows.mappings()]

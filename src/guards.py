@@ -6,7 +6,7 @@ INJECTION = re.compile(
     re.I,
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-PHONE = re.compile(r"\+?\d[\d -]{8,}\d")
+PHONE = re.compile(r"(?<![\w-])(?!\d{4}-\d{2}-\d{2})\+?\d[\d -]{8,}\d")
 
 
 def is_injection(value: str) -> bool:

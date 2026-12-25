@@ -199,3 +199,19 @@ def test_pgvector_is_tenant_filtered(client):
     token = login(client, "bob@globex.com").json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     assert client.post("/rag/similar", json=body, headers=headers).json() == []
+
+
+def test_api_key(client):
+    headers = auth(client)
+    made = client.post("/auth/api-keys", json={"name": "ci"}, headers=headers).json()
+    key = {"X-API-Key": made["api_key"]}
+    assert client.get("/records", headers=key).status_code == 200
+    assert client.post("/auth/api-keys", json={"name": "x"}, headers=key).status_code == 403
+    assert client.delete(f"/auth/api-keys/{made['id']}", headers=headers).status_code == 204
+    assert client.get("/records", headers=key).status_code == 401
+
+
+def test_mask_keeps_dates():
+    from src.guards import mask_pii
+
+    assert mask_pii("Due 2026-12-25, mail a@b.com") == "Due 2026-12-25, mail [email]"
