@@ -1,6 +1,6 @@
 | metric | questions | vector | hybrid | hybrid_rerank |
 |---|---|---|---|---|
-| answer_relevancy | 4 | 0.674 | 0.691 | 0.691 |
-| context_recall | 3 | 1.000 | 1.000 | 1.000 |
-| faithfulness | 4 | 1.000 | 1.000 | 1.000 |
-| llm_context_precision_with_reference | 3 | 1.000 | 1.000 | 1.000 |
+| answer_relevancy | 10 | 0.666 | 0.668 | 0.680 |
+| context_recall | 9 | 1.000 | 1.000 | 1.000 |
+| faithfulness | 10 | 1.000 | 1.000 | 1.000 |
+| llm_context_precision_with_reference | 10 | 1.000 | 0.925 | 1.000 |
